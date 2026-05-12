@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>湖商校园寻宝记</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#165DFF',
+                        secondary: '#722ED1',
+                        accent: '#FF7D00',
+                        success: '#00B42A',
+                        danger: '#F53F3F',
+                        hbsc: {
+                            blue: '#165DFF',
+                            purple: '#722ED1',
+                            gold: '#FFC107',
+                            dark: '#1D2129',
+                            green: '#00B42A'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .text-shadow {
+                text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            }
+            .card-shadow {
+                box-shadow: 0 10px 30px rgba(22, 93, 255, 0.15);
+            }
+            .btn-hover {
+                transition: all 0.3s ease;
+            }
+            .btn-hover:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 6px 20px rgba(22, 93, 255, 0.3);
+            }
+            .location-pulse {
+                animation: locationPulse 2s infinite;
+            }
+            @keyframes locationPulse {
+                0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(22, 93, 255, 0.7); }
+                70% { transform: scale(1.05); box-shadow: 0 0 0 10px rgba(22, 93, 255, 0); }
+                100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(22, 93, 255, 0); }
+            }
+            .fade-in {
+                animation: fadeIn 0.5s ease-in-out;
+            }
+            .slide-up {
+                animation: slideUp 0.5s ease-in-out;
+            }
+            .bounce-in {
+                animation: bounceIn 0.6s ease-in-out;
+            }
+            .shake {
+                animation: shake 0.5s ease-in-out;
+            }
+            @keyframes fadeIn {
+                from { opacity: 0; }
+                to { opacity: 1; }
+            }
+            @keyframes slideUp {
+                from { transform: translateY(30px); opacity: 0; }
+                to { transform: translateY(0); opacity: 1; }
+            }
+            @keyframes bounceIn {
+                0% { transform: scale(0); }
+                50% { transform: scale(1.1); }
+                100% { transform: scale(1); }
+            }
+            @keyframes shake {
+                0%, 100% { transform: translateX(0); }
+                25% { transform: translateX(-5px); }
+                75% { transform: translateX(5px); }
+            }
+            .map-container {
+                background: linear-gradient(135deg, #e0f2fe 0%, #f0f9ff 100%);
+                position: relative;
+                overflow: hidden;
+            }
+            .location-marker {
+                position: absolute;
+                width: 40px;
+                height: 40px;
+                border-radius: 50%;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                cursor: pointer;
+                transition: all 0.3s ease;
+                z-index: 10;
+            }
+            .location-marker:hover {
+                transform: scale(1.15);
+            }
+            .completed {
+                background-color: #00B42A !important;
+                border-color: #00B42A !important;
+            }
+            .locked {
+                background-color: #9ca3af !important;
+                border-color: #9ca3af !important;
+                cursor: not-allowed;
+            }
+            .puzzle-piece {
+                transition: all 0.3s ease;
+                cursor: pointer;
+            }
+            .puzzle-piece:hover {
+                transform: scale(1.05);
+            }
+            .difference-spot {
+                position: absolute;
+                width: 40px;
+                height: 40px;
+                border-radius: 50%;
+                border: 3px solid #F53F3F;
+                background-color: rgba(245, 63, 63, 0.2);
+                cursor: pointer;
+                z-index: 20;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-purple-50 min-h-screen font-sans">
+    <!-- 开始界面 -->
+    <div id="start-screen" class="min-h-screen flex flex-col items-center justify-center p-4 fade-in">
+        <div class="max-w-md w-full bg-white rounded-2xl card-shadow overflow-hidden">
+            <div class="bg-gradient-to-r from-hbsc-blue to-hbsc-purple p-6 text-center text-white">
+                <div class="w-24 h-24 bg-white rounded-full mx-auto mb-4 flex items-center justify-center">
+                    <i class="fa fa-map-signs text-4xl text-hbsc-blue"></i>
+                </div>
+                <h1 class="text-3xl font-bold mb-2 text-shadow">湖商校园寻宝记</h1>
+                <h2 class="text-xl font-medium">探索校园，收集校徽</h2>
+            </div>
+            
+            <div class="p-6">
+                <div class="mb-6">
+                    <p class="text-gray-600 mb-4 text-center">传说中，湖北商贸学院藏着一枚神秘的校徽，它被分成了8块碎片，散落在校园的各个角落。只有真正了解湖商的人，才能集齐所有碎片，成为"湖商寻宝大师"！</p>
+                    <div class="flex justify-center items-center space-x-4 text-sm text-gray-500">
+                        <div class="flex items-center">
+                            <i class="fa fa-map-marker mr-1 text-hbsc-blue"></i>
+                            <span>8个地点</span>
+                        </div>
+                        <div class="flex items-center">
+                            <i class="fa fa-puzzle-piece mr-1 text-hbsc-purple"></i>
+                            <span>8块碎片</span>
+                        </div>
+                        <div class="flex items-center">
+                            <i class="fa fa-trophy mr-1 text-hbsc-gold"></i>
+                            <span>3个称号</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="space-y-4">
+                    <button id="start-btn" class="w-full bg-gradient-to-r from-hbsc-blue to-hbsc-purple text-white py-3 px-6 rounded-lg font-medium btn-hover">
+                        开始寻宝
+                    </button>
+                    
+                    <button id="rules-btn" class="w-full bg-white border border-hbsc-blue text-hbsc-blue py-3 px-6 rounded-lg font-medium btn-hover">
+                        游戏规则
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="mt-6 text-center text-gray-500 text-sm">
+            <p>湖北商贸学院 | 梦想 行动 智慧 快乐</p>
+        </div>
+    </div>
+    
+    <!-- 规则弹窗 -->
+    <div id="rules-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 hidden">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 slide-up">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold text-hbsc-dark">游戏规则</h3>
+                <button id="close-rules" class="text-gray-400 hover:text-gray-600">
+                    <i class="fa fa-times text-xl"></i>
+                </button>
+            </div>
+            
+            <div class="space-y-3 text-gray-600">
+                <div class="flex items-start">
+                    <i class="fa fa-check-circle text-hbsc-blue mt-1 mr-3"></i>
+                    <p>点击地图上的地点标记，前往该地点探索</p>
+                </div>
+                <div class="flex items-start">
+                    <i class="fa fa-check-circle text-hbsc-blue mt-1 mr-3"></i>
+                    <p>完成每个地点的任务，获得一块校徽碎片</p>
+                </div>
+                <div class="flex items-start">
+                    <i class="fa fa-check-circle text-hbsc-blue mt-1 mr-3"></i>
+                    <p>任务类型包括：知识问答、拼图挑战、找不同</p>
+                </div>
+                <div class="flex items-start">
+                    <i class="fa fa-check-circle text-hbsc-blue mt-1 mr-3"></i>
+                    <p>集齐8块碎片，合成完整校徽，获得最终称号</p>
+                </div>
+                <div class="flex items-start">
+                    <i class="fa fa-check-circle text-hbsc-blue mt-1 mr-3"></i>
+                    <p>可以随时查看背包中的碎片收集情况</p>
+                </div>
+            </div>
+            
+            <button id="start-from-rules" class="w-full mt-6 bg-gradient-to-r from-hbsc-blue to-hbsc-purple text-white py-3 px-6 rounded-lg font-medium btn-hover">
+                我知道了，开始寻宝
+            </button>
+        </div>
+    </div>
+    
+    <!-- 地图界面 -->
+    <div id="map-screen" class="min-h-screen flex flex-col p-4 hidden">
+        <!-- 顶部信息栏 -->
+        <div class="max-w-2xl mx-auto w-full mb-4">
+            <div class="bg-white rounded-xl card-shadow p-4">
+                <div class="flex justify-between items-center">
+                    <div class="flex items-center">
+                        <i class="fa fa-map text-hbsc-blue mr-2"></i>
+                        <span class="font-medium">校园地图</span>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <button id="backpack-btn" class="flex items-center text-hbsc-purple">
+                            <i class="fa fa-backpack mr-1"></i>
+                            <span id="fragment-count">0/8</span>
+                        </button>
+                        <button id="menu-btn" class="text-gray-500 hover:text-gray-700">
+                            <i class="fa fa-bars"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 地图区域 -->
+        <div class="max-w-2xl mx-auto w-full flex-grow">
+            <div class="map-container bg-white rounded-xl card-shadow p-4 h-full relative">
+                <!-- 校区切换 -->
+                <div class="flex justify-center mb-4 space-x-2">
+                    <button id="wuhan-campus" class="px-4 py-2 rounded-lg bg-hbsc-blue text-white font-medium">武汉校区</button>
+                    <button id="xianning-campus" class="px-4 py-2 rounded-lg bg-gray-200 text-gray-700 font-medium">咸宁校区</button>
+                </div>
+                
+                <!-- 武汉校区地图 -->
+                <div id="wuhan-map" class="relative h-96">
+                    <div class="absolute inset-0 flex items-center justify-center">
+                        <div class="text-gray-400 text-center">
+                            <i class="fa fa-university text-6xl mb-4"></i>
+                            <p>武汉校区地图</p>
+                        </div>
+                    </div>
+                    
+                    <!-- 地点标记 -->
+                    <div class="location-marker location-pulse bg-hbsc-blue border-4 border-white text-white" style="top: 20%; left: 20%;" data-location="library">
+                        <i class="fa fa-book"></i>
+                    </div>
+                    <div class="location-marker location-pulse bg-hbsc-blue border-4 border-white text-white" style="top: 30%; left: 60%;" data-location="teaching-building">
+                        <i class="fa fa-building"></i>
+                    </div>
+                    <div class="location-marker location-pulse bg-hbsc-blue border-4 border-white text-white" style="top: 60%; left: 30%;" data-location="sports-center">
+                        <i class="fa fa-futbol-o"></i>
+                    </div>
+                    <div class="location-marker location-pulse bg-hbsc-blue border-4 border-white text-white" style="top: 70%; left: 70%;" data-location="canteen">
+                        <i class="fa fa-cutlery"></i>
+                    </div>
+                </div>
+                
+                <!-- 咸宁校区地图 -->
+                <div id="xianning-map" class="relative h-96 hidden">
+                    <div class="absolute inset-0 flex items-center justify-center">
+                        <div class="text-gray-400 text-center">
+                            <i class="fa fa-tree text-6xl mb-4"></i>
+                            <p>咸宁校区地图</p>
+                        </div>
+                    </div>
+                    
+                    <!-- 地点标记 -->
+                    <div class="location-marker location-pulse bg-hbsc-blue border-4 border-white text-white" style="top: 25%; left: 25%;" data-location="swan-lake">
+                        <i class="fa fa-pagelines"></i>
+                    </div>
+                    <div class="location-marker location-pulse bg-hbsc-blue border-4 border-white text-white" style="top: 35%; left: 65%;" data-location="art-building">
+                        <i class="fa fa-paint-brush"></i>
+                    </div>
+                    <div class="location-marker location-pulse bg-hbsc-blue border-4 border-white text-white" style="top: 65%; left: 25%;" data-location="dormitory">
+                        <i class="fa fa-home"></i>
+                    </div>
+                    <div class="location-marker location-pulse bg-hbsc-blue border-4 border-white text-white" style="top: 75%; left: 65%;" data-location="gate">
+                        <i class="fa fa-flag"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 背包弹窗 -->
+    <div id="backpack-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 hidden">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 slide-up">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold text-hbsc-dark">我的背包</h3>
+                <button id="close-backpack" class="text-gray-400 hover:text-gray-600">
+                    <i class="fa fa-times text-xl"></i>
+                </button>
+            </div>
+            
+            <div class="grid grid-cols-4 gap-4 mb-6">
+                <div id="fragment-1" class="w-16 h-16 bg-gray-200 rounded-lg flex items-center justify-center">
+                    <i class="fa fa-puzzle-piece text-gray-400 text-2xl"></i>
+                </div>
+                <div id="fragment-2" class="w-16 h-16 bg-gray-200 rounded-lg flex items-center justify-center">
+                    <i class="fa fa-puzzle-piece text-gray-400 text-2xl"></i>
+                </div>
+                <div id="fragment-3" class="w-16 h-16 bg-gray-200 rounded-lg flex items-center justify-center">
+                    <i class="fa fa-puzzle-piece text-gray-400 text-2xl"></i>
+                </div>
+                <div id="fragment-4" class="w-16 h-16 bg-gray-200 rounded-lg flex items-center justify-center">
+                    <i class="fa fa-puzzle-piece text-gray-400 text-2xl"></i>
+                </div>
+                <div id="fragment-5" class="w-16 h-16 bg-gray-200 rounded-lg flex items-center justify-center">
+                    <i class="fa fa-puzzle-piece text-gray-400 text-2xl"></i>
+                </div>
+                <div id="fragment-6" class="w-16 h-16 bg-gray-200 rounded-lg flex items-center justify-center">
+                    <i class="fa fa-puzzle-piece text-gray-400 text-2xl"></i>
+                </div>
+                <div id="fragment-7" class="w-16 h-16 bg-gray-200 rounded-lg flex items-center justify-center">
+                    <i class="fa fa-puzzle-piece text-gray-400 text-2xl"></i>
+                </div>
+                <div id="fragment-8" class="w-16 h-16 bg-gray-200 rounded-lg flex items-center justify-center">
+                    <i class="fa fa-puzzle-piece text-gray-400 text-2xl"></i>
+                </div>
+            </div>
+            
+            <p class="text-center text-gray-600 mb-4">收集校徽碎片，成为湖商寻宝大师！</p>
+            
+            <button id="close-backpack-btn" class="w-full bg-gradient-to-r from-hbsc-blue to-hbsc-purple text-white py-3 px-6 rounded-lg font-medium btn-hover">
+                继续探索
+            </button>
+        </div>
+    </div>
+    
+    <!-- 任务界面 - 问答 -->
+    <div id="quiz-task-screen" class="min-h-screen flex flex-col p-4 hidden">
+        <div class="max-w-2xl mx-auto w-full flex-grow flex flex-col">
+            <div class="bg-white rounded-xl card-shadow p-6 mb-6 flex-grow">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 id="task-location" class="text-xl font-bold text-hbsc-dark"></h3>
+                    <button id="exit-task-btn" class="text-gray-500 hover:text-gray-700">
+                        <i class="fa fa-times"></i>
+                    </button>
+                </div>
+                
+                <h4 id="quiz-question" class="text-lg font-medium mb-6 text-center"></h4>
+                
+                <div id="quiz-options" class="space-y-3">
+                    <!-- 选项将通过JS动态生成 -->
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 任务界面 - 拼图 -->
+    <div id="puzzle-task-screen" class="min-h-screen flex flex-col p-4 hidden">
+        <div class="max-w-2xl mx-auto w-full flex-grow flex flex-col">
+            <div class="bg-white rounded-xl card-shadow p-6 mb-6 flex-grow">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 id="puzzle-location" class="text-xl font-bold text-hbsc-dark"></h3>
+                    <button id="exit-puzzle-btn" class="text-gray-500 hover:text-gray-700">
+                        <i class="fa fa-times"></i>
+                    </button>
+                </div>
+                
+                <p class="text-center text-gray-600 mb-4">将打乱的图片拼回原样</p>
+                
+                <div id="puzzle-container" class="grid grid-cols-3 gap-2 mx-auto" style="width: 240px; height: 240px;">
+                    <!-- 拼图将通过JS动态生成 -->
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 任务界面 - 找不同 -->
+    <div id="difference-task-screen" class="min-h-screen flex flex-col p-4 hidden">
+        <div class="max-w-2xl mx-auto w-full flex-grow flex flex-col">
+            <div class="bg-white rounded-xl card-shadow p-6 mb-6 flex-grow">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 id="difference-location" class="text-xl font-bold text-hbsc-dark"></h3>
+                    <button id="exit-difference-btn" class="text-gray-500 hover:text-gray-700">
+                        <i class="fa fa-times"></i>
+                    </button>
+                </div>
+                
+                <p class="text-center text-gray-600 mb-4">找出两张图片的不同之处 (<span id="differences-found">0</span>/3)</p>
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <div id="image-1" class="relative bg-gray-100 rounded-lg h-48 flex items-center justify-center">
+                        <i class="fa fa-image text-4xl text-gray-400"></i>
+                    </div>
+                    <div id="image-2" class="relative bg-gray-100 rounded-lg h-48 flex items-center justify-center">
+                        <i class="fa fa-image text-4xl text-gray-400"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 任务完成弹窗 -->
+    <div id="task-complete-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 hidden">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 bounce-in text-center">
+            <div class="w-20 h-20 bg-green-100 rounded-full mx-auto mb-4 flex items-center justify-center">
+                <i class="fa fa-check text-4xl text-success"></i>
+            </div>
+            <h3 class="text-2xl font-bold text-hbsc-dark mb-2">任务完成！</h3>
+            <p class="text-gray-600 mb-4">你获得了一块校徽碎片</p>
+            
+            <div class="w-20 h-20 bg-hbsc-blue rounded-lg mx-auto mb-6 flex items-center justify-center">
+                <i class="fa fa-puzzle-piece text-3xl text-white"></i>
+            </div>
+            
+            <button id="continue-exploring" class="w-full bg-gradient-to-r from-hbsc-blue to-hbsc-purple text-white py-3 px-6 rounded-lg font-medium btn-hover">
+                继续探索
+            </button>
+        </div>
+    </div>
+    
+    <!-- 游戏完成界面 -->
+    <div id="complete-screen" class="min-h-screen flex flex-col items-center justify-center p-4 hidden">
+        <div class="max-w-md w-full bg-white rounded-2xl card-shadow overflow-hidden">
+            <div class="bg-gradient-to-r from-hbsc-gold to-yellow-500 p-6 text-center text-white">
+                <div class="w-24 h-24 bg-white rounded-full mx-auto mb-4 flex items-center justify-center">
+                    <i class="fa fa-trophy text-4xl text-hbsc-gold"></i>
+                </div>
+                <h1 class="text-3xl font-bold mb-2 text-shadow">恭喜你！</h1>
+                <h2 class="text-xl font-medium">湖商寻宝大师</h2>
+            </div>
+            
+            <div class="p-6">
+                <div class="text-center mb-6">
+                    <p class="text-gray-600 mb-4">你成功集齐了所有校徽碎片，成为了真正的湖商寻宝大师！</p>
+                    
+                    <div class="w-32 h-32 bg-hbsc-blue rounded-full mx-auto mb-4 flex items-center justify-center">
+                        <i class="fa fa-graduation-cap text-5xl text-white"></i>
+                    </div>
+                    
+                    <p class="text-lg font-medium text-hbsc-dark">完整校徽</p>
+                </div>
+                
+                <div class="space-y-4">
+                    <button id="restart-btn" class="w-full bg-gradient-to-r from-hbsc-blue to-hbsc-purple text-white py-3 px-6 rounded-lg font-medium btn-hover">
+                        再玩一次
+                    </button>
+                    
+                    <button id="share-btn" class="w-full bg-white border border-hbsc-blue text-hbsc-blue py-3 px-6 rounded-lg font-medium btn-hover">
+                        分享给好友
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="mt-6 text-center text-gray-500 text-sm">
+            <p>湖北商贸学院 | 梦想 行动 智慧 快乐</p>
+        </div>
+    </div>
+
+    <script>
+        // 游戏数据
+        const locations = {
+            library: {
+                name: "图书馆",
+                campus: "wuhan",
+                taskType: "quiz",
+                fragment: 1,
+                question: "湖北商贸学院图书馆现有各类馆藏图书约多少册？",
+                options: ["100万余册", "150万余册", "195万余册", "250万余册"],
+                answer: 2,
+                explanation: "图书馆现有各类馆藏图书195万余册，电子图书107万余册。"
+            },
+            "teaching-building": {
+                name: "教学楼",
+                campus: "wuhan",
+                taskType: "quiz",
+                fragment: 2,
+                question: "湖北商贸学院有多少个省级一流本科专业建设点？",
+                options: ["3个", "6个", "9个", "12个"],
+                answer: 1,
+                explanation: "学校现有6个省级一流本科专业建设点：金融学、计算机科学与技术、英语、财务管理、视觉传达设计、电子商务。"
+            },
+            "sports-center": {
+                name: "文体中心",
+                campus: "wuhan",
+                taskType: "quiz",
+                fragment: 3,
+                question: "湖北商贸学院曾举办过以下哪个重大赛事？",
+                options: ["中国大学生篮球联赛（CUBA）全国总决赛", "全国大学生运动会", "亚洲大学生足球锦标赛", "世界大学生夏季运动会"],
+                answer: 0,
+                explanation: "学校成功举办了中国大学生篮球联赛（CUBA）（女子组）全国总决赛、中国排球联赛（湖北主场）等重大赛事。"
+            },
+            canteen: {
+                name: "食堂",
+                campus: "wuhan",
+                taskType: "puzzle",
+                fragment: 4
+            },
+            "swan-lake": {
+                name: "天鹅湖",
+                campus: "xianning",
+                taskType: "quiz",
+                fragment: 5,
+                question: "咸宁校区内有什么特色生态区？",
+                options: ["天鹅湖生态区", "荷花池生态区", "樱花园生态区", "桂花园生态区"],
+                answer: 0,
+                explanation: "咸宁校区有天鹅湖生态区，碧波荡漾，黑天鹅优雅游弋。"
+            },
+            "art-building": {
+                name: "艺术楼",
+                campus: "xianning",
+                taskType: "difference",
+                fragment: 6
+            },
+            dormitory: {
+                name: "学生宿舍",
+                campus: "xianning",
+                taskType: "quiz",
+                fragment: 7,
+                question: "湖北商贸学院咸宁校区的森林覆盖率约为多少？",
+                options: ["50%", "60%", "70%", "80%"],
+                answer: 2,
+                explanation: "咸宁校区森林覆盖率高达70%，是一座天然氧吧式校园。"
+            },
+            gate: {
+                name: "学校大门",
+                campus: "xianning",
+                taskType: "quiz",
+                fragment: 8,
+                question: "湖北商贸学院的校训是什么？",
+                options: ["厚德、博学、求是、创新", "梦想、行动、智慧、快乐", "明德、厚学、求是、创新", "博学、审问、慎思、明辨"],
+                answer: 1,
+                explanation: "湖北商贸学院秉承'梦想、行动、智慧、快乐'的校训精神。"
+            }
+        };
+
+        // 游戏状态
+        let gameState = {
+            currentLocation: null,
+            completedLocations: [],
+            collectedFragments: [],
+            currentCampus: "wuhan"
+        };
+
+        // DOM元素
+        const startScreen = document.getElementById('start-screen');
+        const mapScreen = document.getElementById('map-screen');
+        const completeScreen = document.getElementById('complete-screen');
+        const rulesModal = document.getElementById('rules-modal');
+        const backpackModal = document.getElementById('backpack-modal');
+        const quizTaskScreen = document.getElementById('quiz-task-screen');
+        const puzzleTaskScreen = document.getElementById('puzzle-task-screen');
+        const differenceTaskScreen = document.getElementById('difference-task-screen');
+        const taskCompleteModal = document.getElementById('task-complete-modal');
+        
+        const startBtn = document.getElementById('start-btn');
+        const rulesBtn = document.getElementById('rules-btn');
+        const closeRules = document.getElementById('close-rules');
+        const startFromRules = document.getElementById('start-from-rules');
+        const backpackBtn = document.getElementById('backpack-btn');
+        const closeBackpack = document.getElementById('close-backpack');
+        const closeBackpackBtn = document.getElementById('close-backpack-btn');
+        const wuhanCampusBtn = document.getElementById('wuhan-campus');
+        const xianningCampusBtn = document.getElementById('xianning-campus');
+        const exitTaskBtn = document.getElementById('exit-task-btn');
+        const exitPuzzleBtn = document.getElementById('exit-puzzle-btn');
+        const exitDifferenceBtn = document.getElementById('exit-difference-btn');
+        const continueExploring = document.getElementById('continue-exploring');
+        const restartBtn = document.getElementById('restart-btn');
+        const shareBtn = document.getElementById('share-btn');
+        
+        const fragmentCount = document.getElementById('fragment-count');
+        const wuhanMap = document.getElementById('wuhan-map');
+        const xianningMap = document.getElementById('xianning-map');
+        const taskLocation = document.getElementById('task-location');
+        const puzzleLocation = document.getElementById('puzzle-location');
+        const differenceLocation = document.getElementById('difference-location');
+        const quizQuestion = document.getElementById('quiz-question');
+        const quizOptions = document.getElementById('quiz-options');
+        const puzzleContainer = document.getElementById('puzzle-container');
+        const differencesFound = document.getElementById('differences-found');
+
+        // 事件监听
+        startBtn.addEventListener('click', startGame);
+        rulesBtn.addEventListener('click', showRules);
+        closeRules.addEventListener('click', hideRules);
+        startFromRules.addEventListener('click', () => {
+            hideRules();
+            startGame();
+        });
+        backpackBtn.addEventListener('click', showBackpack);
+        closeBackpack.addEventListener('click', hideBackpack);
+        closeBackpackBtn.addEventListener('click', hideBackpack);
+        wuhanCampusBtn.addEventListener('click', () => switchCampus('wuhan'));
+        xianningCampusBtn.addEventListener('click', () => switchCampus('xianning'));
+        exitTaskBtn.addEventListener('click', exitTask);
+        exitPuzzleBtn.addEventListener('click', exitTask);
+        exitDifferenceBtn.addEventListener('click', exitTask);
+        continueExploring.addEventListener('click', () => {
+            taskCompleteModal.classList.add('hidden');
+            showMap();
+        });
+        restartBtn.addEventListener('click', restartGame);
+        shareBtn.addEventListener('click', shareResult);
+
+        // 显示规则
+        function showRules() {
+            rulesModal.classList.remove('hidden');
+        }
+
+        // 隐藏规则
+        function hideRules() {
+            rulesModal.classList.add('hidden');
+        }
+
+        // 显示背包
+        function showBackpack() {
+            backpackModal.classList.remove('hidden');
+            updateBackpackDisplay();
+        }
+
+        // 隐藏背包
+        function hideBackpack() {
+            backpackModal.classList.add('hidden');
+        }
+
+        // 更新背包显示
+        function updateBackpackDisplay() {
+            for (let i = 1; i <= 8; i++) {
+                const fragmentEl = document.getElementById(`fragment-${i}`);
+                if (gameState.collectedFragments.includes(i)) {
+                    fragmentEl.className = 'w-16 h-16 bg-hbsc-blue rounded-lg flex items-center justify-center';
+                    fragmentEl.innerHTML = '<i class="fa fa-puzzle-piece text-white text-2xl"></i>';
+                } else {
+                    fragmentEl.className = 'w-16 h-16 bg-gray-200 rounded-lg flex items-center justify-center';
+                    fragmentEl.innerHTML = '<i class="fa fa-puzzle-piece text-gray-400 text-2xl"></i>';
+                }
+            }
+            fragmentCount.textContent = `${gameState.collectedFragments.length}/8`;
+        }
+
+        // 切换校区
+        function switchCampus(campus) {
+            gameState.currentCampus = campus;
+            
+            if (campus === 'wuhan') {
+                wuhanCampusBtn.className = 'px-4 py-2 rounded-lg bg-hbsc-blue text-white font-medium';
+                xianningCampusBtn.className = 'px-4 py-2 rounded-lg bg-gray-200 text-gray-700 font-medium';
+                wuhanMap.classList.remove('hidden');
+                xianningMap.classList.add('hidden');
+            } else {
+                wuhanCampusBtn.className = 'px-4 py-2 rounded-lg bg-gray-200 text-gray-700 font-medium';
+                xianningCampusBtn.className = 'px-4 py-2 rounded-lg bg-hbsc-blue text-white font-medium';
+                wuhanMap.classList.add('hidden');
+                xianningMap.classList.remove('hidden');
+            }
+        }
+
+        // 开始游戏
+        function startGame() {
+            startScreen.classList.add('hidden');
+            mapScreen.classList.remove('hidden');
+            mapScreen.classList.add('fade-in');
+            
+            // 初始化地点标记
+            initLocationMarkers();
+            updateBackpackDisplay();
+        }
+
+        // 初始化地点标记
+        function initLocationMarkers() {
+            const markers = document.querySelectorAll('.location-marker');
+            markers.forEach(marker => {
+                const locationId = marker.dataset.location;
+                const location = locations[locationId];
+                
+                // 检查是否已完成
+                if (gameState.completedLocations.includes(locationId)) {
+                    marker.classList.add('completed');
+                    marker.classList.remove('location-pulse');
+                    marker.innerHTML = '<i class="fa fa-check"></i>';
+                }
+                
+                marker.addEventListener('click', () => {
+                    if (!gameState.completedLocations.includes(locationId)) {
+                        enterLocation(locationId);
+                    }
+                });
+            });
+        }
+
+        // 进入地点
+        function enterLocation(locationId) {
+            gameState.currentLocation = locationId;
+            const location = locations[locationId];
+            
+            // 隐藏地图
+            mapScreen.classList.add('hidden');
+            
+            // 根据任务类型显示不同界面
+            if (location.taskType === 'quiz') {
+                showQuizTask(location);
+            } else if (location.taskType === 'puzzle') {
+                showPuzzleTask(location);
+            } else if (location.taskType === 'difference') {
+                showDifferenceTask(location);
+            }
+        }
+
+        // 显示问答任务
+        function showQuizTask(location) {
+            quizTaskScreen.classList.remove('hidden');
+            quizTaskScreen.classList.add('fade-in');
+            taskLocation.textContent = location.name;
+            quizQuestion.textContent = location.question;
+            
+            // 清空选项
+            quizOptions.innerHTML = '';
+            
+            // 创建选项
+            location.options.forEach((option, index) => {
+                const optionEl = document.createElement('div');
+                optionEl.className = 'border border-gray-200 rounded-lg p-4 cursor-pointer flex items-center option-hover';
+                optionEl.innerHTML = `
+                    <div class="w-8 h-8 rounded-full border-2 border-gray-300 flex items-center justify-center mr-3 font-medium">
+                        ${String.fromCharCode(65 + index)}
+                    </div>
+                    <span>${option}</span>
+                `;
+                optionEl.addEventListener('click', () => selectQuizOption(index, location));
+                quizOptions.appendChild(optionEl);
+            });
+        }
+
+        // 选择问答选项
+        function selectQuizOption(index, location) {
+            const options = quizOptions.children;
+            
+            // 显示选择结果
+            if (index === location.answer) {
+                // 答对了
+                options[index].className = 'border border-success bg-green-50 rounded-lg p-4 flex items-center';
+                options[index].querySelector('div').className = 'w-8 h-8 rounded-full bg-success text-white flex items-center justify-center mr-3 font-medium';
+                
+                // 完成任务
+                setTimeout(() => {
+                    completeTask(location);
+                }, 1000);
+            } else {
+                // 答错了
+                options[index].className = 'border border-danger bg-red-50 rounded-lg p-4 flex items-center shake';
+                options[index].querySelector('div').className = 'w-8 h-8 rounded-full bg-danger text-white flex items-center justify-center mr-3 font-medium';
+                
+                // 显示正确答案
+                setTimeout(() => {
+                    options[location.answer].className = 'border border-success bg-green-50 rounded-lg p-4 flex items-center';
+                    options[location.answer].querySelector('div').className = 'w-8 h-8 rounded-full bg-success text-white flex items-center justify-center mr-3 font-medium';
+                    
+                    // 完成任务
+                    setTimeout(() => {
+                        completeTask(location);
+                    }, 1000);
+                }, 1000);
+            }
+        }
+
+        // 显示拼图任务
+        function showPuzzleTask(location) {
+            puzzleTaskScreen.classList.remove('hidden');
+            puzzleTaskScreen.classList.add('fade-in');
+            puzzleLocation.textContent = location.name;
+            
+            // 生成拼图
+            generatePuzzle(location);
+        }
+
+        // 生成拼图
+        function generatePuzzle(location) {
+            puzzleContainer.innerHTML = '';
+            
+            // 创建9个拼图块
+            const pieces = [];
+            for (let i = 0; i < 9; i++) {
+                pieces.push(i);
+            }
+            
+            // 打乱顺序
+            pieces.sort(() => Math.random() - 0.5);
+            
+            // 创建拼图元素
+            pieces.forEach((piece, index) => {
+                const pieceEl = document.createElement('div');
+                pieceEl.className = 'puzzle-piece bg-hbsc-blue rounded-lg flex items-center justify-center text-white font-bold';
+                pieceEl.style.width = '76px';
+                pieceEl.style.height = '76px';
+                pieceEl.textContent = piece + 1;
+                pieceEl.dataset.index = index;
+                pieceEl.dataset.value = piece;
+                
+                pieceEl.addEventListener('click', () => {
+                    // 简单的交换逻辑
+                    const emptyIndex = pieces.indexOf(8);
+                    const clickedIndex = parseInt(pieceEl.dataset.index);
+                    
+                    // 检查是否相邻
+                    const emptyRow = Math.floor(emptyIndex / 3);
+                    const emptyCol = emptyIndex % 3;
+                    const clickedRow = Math.floor(clickedIndex / 3);
+                    const clickedCol = clickedIndex % 3;
+                    
+                    if ((Math.abs(emptyRow - clickedRow) === 1 && emptyCol === clickedCol) ||
+                        (Math.abs(emptyCol - clickedCol) === 1 && emptyRow === clickedRow)) {
+                        // 交换
+                        [pieces[emptyIndex], pieces[clickedIndex]] = [pieces[clickedIndex], pieces[emptyIndex]];
+                        
+                        // 更新显示
+                        updatePuzzleDisplay(pieces);
+                        
+                        // 检查是否完成
+                        if (pieces.every((val, idx) => val === idx)) {
+                            setTimeout(() => {
+                                completeTask(location);
+                            }, 500);
+                        }
+                    }
+                });
+                
+                puzzleContainer.appendChild(pieceEl);
+            });
+            
+            updatePuzzleDisplay(pieces);
+        }
+
+        // 更新拼图显示
+        function updatePuzzleDisplay(pieces) {
+            const pieceEls = puzzleContainer.children;
+            pieces.forEach((piece, index) => {
+                pieceEls[index].dataset.index = index;
+                pieceEls[index].dataset.value = piece;
+                pieceEls[index].textContent = piece + 1;
+                
+                if (piece === 8) {
+                    pieceEls[index].className = 'puzzle-piece bg-gray-200 rounded-lg flex items-center justify-center text-gray-400 font-bold';
+                } else {
+                    pieceEls[index].className = 'puzzle-piece bg-hbsc-blue rounded-lg flex items-center justify-center text-white font-bold';
+                }
+            });
+        }
+
+        // 显示找不同任务
+        function showDifferenceTask(location) {
+            differenceTaskScreen.classList.remove('hidden');
+            differenceTaskScreen.classList.add('fade-in');
+            differenceLocation.textContent = location.name;
+            differencesFound.textContent = '0';
+            
+            // 生成找不同点
+            generateDifferences(location);
+        }
+
+        // 生成找不同点
+        function generateDifferences(location) {
+            const image2 = document.getElementById('image-2');
+            
+            // 清除旧的不同点
+            const oldSpots = image2.querySelectorAll('.difference-spot');
+            oldSpots.forEach(spot => spot.remove());
+            
+            // 创建3个不同点
+            const spots = [
+                { top: '20%', left: '30%' },
+                { top: '50%', left: '60%' },
+                { top: '70%', left: '20%' }
+            ];
+            
+            let foundCount = 0;
+            
+            spots.forEach(spot => {
+                const spotEl = document.createElement('div');
+                spotEl.className = 'difference-spot';
+                spotEl.style.top = spot.top;
+                spotEl.style.left = spot.left;
+                spotEl.style.opacity = '0';
+                
+                spotEl.addEventListener('click', () => {
+                    if (spotEl.style.opacity === '0') {
+                        spotEl.style.opacity = '1';
+                        spotEl.classList.add('bounce-in');
+                        foundCount++;
+                        differencesFound.textContent = foundCount;
+                        
+                        if (foundCount === 3) {
+                            setTimeout(() => {
+                                completeTask(location);
+                            }, 500);
+                        }
+                    }
+                });
+                
+                image2.appendChild(spotEl);
+            });
+        }
+
+        // 完成任务
+        function completeTask(location) {
+            // 标记为已完成
+            gameState.completedLocations.push(gameState.currentLocation);
+            gameState.collectedFragments.push(location.fragment);
+            
+            // 更新背包
+            updateBackpackDisplay();
+            
+            // 隐藏任务界面
+            quizTaskScreen.classList.add('hidden');
+            puzzleTaskScreen.classList.add('hidden');
+            differenceTaskScreen.classList.add('hidden');
+            
+            // 检查是否完成所有任务
+            if (gameState.collectedFragments.length === 8) {
+                // 显示完成界面
+                completeScreen.classList.remove('hidden');
+                completeScreen.classList.add('fade-in');
+            } else {
+                // 显示任务完成弹窗
+                taskCompleteModal.classList.remove('hidden');
+            }
+        }
+
+        // 退出任务
+        function exitTask() {
+            quizTaskScreen.classList.add('hidden');
+            puzzleTaskScreen.classList.add('hidden');
+            differenceTaskScreen.classList.add('hidden');
+            showMap();
+        }
+
+        // 显示地图
+        function showMap() {
+            mapScreen.classList.remove('hidden');
+            mapScreen.classList.add('fade-in');
+            initLocationMarkers();
+        }
+
+        // 重新开始游戏
+        function restartGame() {
+            gameState = {
+                currentLocation: null,
+                completedLocations: [],
+                collectedFragments: [],
+                currentCampus: "wuhan"
+            };
+            
+            completeScreen.classList.add('hidden');
+            startScreen.classList.remove('hidden');
+            startScreen.classList.add('fade-in');
+        }
+
+        // 分享结果
+        function shareResult() {
+            const text = `我在湖北商贸学院校园寻宝记中集齐了所有校徽碎片，成为了湖商寻宝大师！快来挑战吧！`;
+            
+            if (navigator.share) {
+                navigator.share({
+                    title: '湖商校园寻宝记',
+                    text: text,
+                    url: window.location.href
+                });
+            } else {
+                // 复制到剪贴板
+                navigator.clipboard.writeText(text).then(() => {
+                    alert('分享内容已复制到剪贴板！');
+                }).catch(() => {
+                    alert('分享失败，请手动复制分享内容！');
+                });
+            }
+        }
+    </script>
+</body>
+</html>
